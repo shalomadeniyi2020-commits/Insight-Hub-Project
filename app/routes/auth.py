@@ -50,9 +50,7 @@ def register():
 
     send_otp_email(user.email, otp.otp_code)
 
-    return jsonify({
-        'message': 'User registered successfully. Check your email for OTP.'
-    }), 201
+    return jsonify({'message': 'User registered successfully. Check your email for OTP.'}), 201
 
 # verify OTP route
 
@@ -87,9 +85,7 @@ def verify_otp():
 
     db.session.commit()
 
-    return jsonify({
-        'message': 'OTP verified successfully'
-    }), 200
+    return jsonify({'message': 'OTP verified successfully'}), 200
 
 # Login route
 
@@ -149,9 +145,7 @@ def request_otp():
     # Send OTP email
     send_otp_email(user.email, otp.otp_code)
 
-    return jsonify({
-        "message": "New OTP sent"
-    }), 200
+    return jsonify({"message": "New OTP sent"}), 200
 
 # Forgot password
 
@@ -169,10 +163,11 @@ def forgot_password():
 
     if not user:
         return jsonify({'message': 'User not found'})
-        otp = OTP(
-            otp_code=generate_otp(),
-            user_id=user.id
-        )
+
+    otp = OTP(
+        otp_code=generate_otp(),
+        user_id=user.id
+    )
 
     db.session.add(otp)
     db.session.commit()
