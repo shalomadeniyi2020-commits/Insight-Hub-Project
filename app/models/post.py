@@ -1,9 +1,29 @@
+# post.py
 from datetime import datetime
 from app.extensions import db
 
+from app.extensions import db
+
+post_tags = db.Table(
+    "post_tags",
+    db.Column(
+        "post_id",
+        db.Integer,
+        db.ForeignKey("posts.id"),
+        primary_key=True
+    ),
+
+    db.Column(
+        "tag_id",
+        db.Integer,
+        db.ForeignKey("tags.id"),
+        primary_key=True
+    )
+)
+
 
 class Post(db.Model):
-    __tablename__ = 'posts'
+    __tablename__ = "posts"
 
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
@@ -17,8 +37,8 @@ class Post(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
 
 # Relationships
-    comments = db.relationship(
-        'Comment', backref='post', lazy=True, cascade='all, delete-orphan')
+    comments = db.relationship('Comment', back_populates='post',
+                               lazy=True, cascade="all, delete-orphan")
     likes = db.relationship('Like', backref='post',
                             lazy=True, cascade='all, delete-orphan')
     tags = db.relationship('Tag', secondary='post_tags',

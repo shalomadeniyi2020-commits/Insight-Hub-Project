@@ -125,7 +125,7 @@ def update_post(id):
 
 @post_bp.route('/posts/<int:id>', methods=['DELETE'])
 @jwt_required()
-def update_post(id):
+def delete_post(id):
 
     user_id = get_jwt_identity()
 

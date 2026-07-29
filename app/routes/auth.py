@@ -5,11 +5,10 @@ from datetime import datetime
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 
 from app.extensions import db
-from app.models import user
 from app.models.user import User
 from app.models.otp import OTP
 from app.utils.otp import generate_otp
-from app.utils.email import send_otp_email
+from app.utils.email_service import send_otp_email
 
 
 auth_bp = Blueprint('auth', __name__)
@@ -48,29 +47,40 @@ def register():
     db.session.add(otp)
     db.session.commit()
 
-    send_otp_email(user.email, otp.otp_code)
+    print("OTP:", otp.otp_code)
 
-    return jsonify({'message': 'User registered successfully. Check your email for OTP.'}), 201
+    return jsonify({
+        "message": "User registered successfully",
+        "user_id": user.id
+    }), 201
 
 # verify OTP route
 
 
 @auth_bp.route('/verify-otp', methods=['POST'])
 def verify_otp():
-
     data = request.get_json()
 
-    otp = data.get('otp')
-    user_id = data.get('user_id')
+    otp = data.get("otp")
+    email = data.get("email")
 
-    if not otp or not user_id:
-        return jsonify({'message': 'Missing fields required'}), 400
+    if not otp or not email:
+        return jsonify({"message": "Missing required fields"}), 400
+
+    user = User.query.filter_by(email=email).first()
+
+    if not user:
+        return jsonify({"message": "User not found"}), 404
 
     otp_record = OTP.query.filter_by(
-        otp_code=otp,
-        user_id=user_id,
+        otp_code=str(otp),
+        user_id=user.id,
         is_used=False
     ).first()
+
+    print("Email received:", email)
+    print("OTP received:", otp)
+    print("OTP from DB:", otp_record.otp_code if otp_record else "None")
 
     if not otp_record:
         return jsonify({"message": "Invalid OTP"}), 400
@@ -78,18 +88,15 @@ def verify_otp():
     if otp_record.expires_at < datetime.utcnow():
         return jsonify({"message": "OTP expired"}), 400
 
-    user = User.query.get(user_id)
     user.is_verified = True
-
     otp_record.is_used = True
 
     db.session.commit()
 
-    return jsonify({'message': 'OTP verified successfully'}), 200
+    return jsonify({"message": "OTP verified successfully"}), 200
+
 
 # Login route
-
-
 @auth_bp.route('/login', methods=['POST'])
 def login():
 
